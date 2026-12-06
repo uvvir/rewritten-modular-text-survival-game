@@ -1,10 +1,4 @@
-pub enum State {
-    Fine,
-    Hungry,
-    Sleepy,
-    Starving,
-    Freezing,
-}
+use crate::states::State;
 
 type Wood = i32;
 type Food = i32;
@@ -38,10 +32,10 @@ pub struct PlayerBuilder {
 }
 
 impl PlayerBuilder {
-    pub fn new(self) -> Self {
+    pub fn new() -> Self {
         Self {
             maxHealth: 100,
-            health: 100.clamp(0, self.maxHealth),
+            health: 100.clamp(0, 100),
             hunger: 0,
             body_temperature: 37,
             state: State::Fine,
@@ -90,6 +84,7 @@ impl PlayerBuilder {
 }
 
 impl Player {
+    // Secondary
     pub fn debugmode(&mut self) {
         loop {
             self.hunger = 0;
@@ -99,5 +94,13 @@ impl Player {
             self.body_temperature = 37;
             self.state = State::Fine;
         }
+    }
+
+    pub fn list_status(&self) {
+        println!("Player - Status");
+        println!(
+            "Health: {}\nHunger: {}\nBody Temperature: {}\nCoins: {}",
+            self.health, self.hunger, self.body_temperature, self.coins
+        );
     }
 }

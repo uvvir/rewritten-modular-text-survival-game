@@ -6,6 +6,9 @@ mod commands;
 use commands::Commands;
 
 mod plr;
+mod states;
+use plr::Player;
+use plr::PlayerBuilder;
 
 fn start() {
     println!(
@@ -25,12 +28,15 @@ fn start() {
 }
 
 fn main() {
+    let mut player = PlayerBuilder::new().build();
     start();
 
     println!("The help command should show you every command you need");
     println!("...");
 
     loop {
+        player.list_status();
+
         let mut input = String::new();
 
         println!("Enter your following action - ");

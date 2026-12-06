@@ -1,14 +1,16 @@
 use rand::RngExt;
+use std::io::Write;
 use std::io::{self};
-use std::process::Command;
 
 mod commands;
-use commands::Commands;
+use commands::Command;
 
 mod plr;
 mod states;
 use plr::Player;
 use plr::PlayerBuilder;
+
+use crate::states::State;
 
 fn start() {
     println!(
@@ -28,36 +30,46 @@ fn start() {
 }
 
 fn main() {
-    let mut player = PlayerBuilder::new().build();
+    let mut plr = PlayerBuilder::new().set_default_hunger(100).build();
+
     start();
 
     println!("The help command should show you every command you need");
     println!("...");
 
+    let stdin = io::stdin();
+    let mut stdout = io::stdout();
+    let mut input = String::new();
+
     loop {
-        player.list_status();
+        if plr.is_dead() {
+            println!("You're dead - Woops");
+            break;
+        };
 
-        let mut input = String::new();
+        // plr.debugmode();
+        plr.simulate();
+        plr.list_status();
 
-        println!("Enter your following action - ");
+        print!("Enter your following action - ");
+        stdout.flush().unwrap();
 
-        io::stdin().read_line(&mut input).unwrap();
-
-        let input = input.trim().to_lowercase();
+        input.clear();
+        stdin.read_line(&mut input).unwrap();
 
         if input.is_empty() {
             println!("An empty input, please enter a valid command.");
             continue;
         }
 
-        match Commands::parse_commands(&input) {
-            Commands::Wait => {}
-            Commands::Help => Commands::list_all_commands(),
-            Commands::Quit => {
+        match Command::parse(&input.trim().to_lowercase()) {
+            Command::Wait => Command::wait(&mut plr),
+            Command::Help => Command::list_all(),
+            Command::Quit => {
                 println!("Story for another time.");
                 break;
             }
-            Commands::Unknown => {
+            Command::Unknown => {
                 println!("Unknown command.");
             }
         }

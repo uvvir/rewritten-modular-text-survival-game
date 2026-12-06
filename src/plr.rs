@@ -4,29 +4,29 @@ type Wood = i32;
 type Food = i32;
 type Coins = i32;
 
-struct GAME_INVENTORY {
+struct GameInventory {
     wood: Wood,
     food: Food,
 }
 
 pub struct Player {
     health: i32,
-    maxHealth: i32,
+    max_health: i32,
     hunger: i32,
     body_temperature: i32,
     state: State,
-    inventory: GAME_INVENTORY,
+    inventory: GameInventory,
     coins: Coins,
     //placements: Vec<>
 }
 
 pub struct PlayerBuilder {
     health: i32,
-    maxHealth: i32,
+    max_health: i32,
     hunger: i32,
     body_temperature: i32,
     state: State,
-    inventory: GAME_INVENTORY,
+    inventory: GameInventory,
     coins: Coins,
     //placements: Vec<>
 }
@@ -34,19 +34,19 @@ pub struct PlayerBuilder {
 impl PlayerBuilder {
     pub fn new() -> Self {
         Self {
-            maxHealth: 100,
+            max_health: 100,
             health: 100.clamp(0, 100),
             hunger: 0,
             body_temperature: 37,
             state: State::Fine,
-            inventory: GAME_INVENTORY { wood: 0, food: 0 },
+            inventory: GameInventory { wood: 0, food: 0 },
             coins: 45,
         }
     }
 
-    pub fn set_health(mut self, health: i32, maxhealth: i32) -> Self {
-        self.maxHealth = maxhealth;
-        self.health = health.clamp(0, self.maxHealth);
+    pub fn set_health(mut self, health: i32, max_health: i32) -> Self {
+        self.max_health = max_health;
+        self.health = health.clamp(0, self.max_health);
         self
     }
 
@@ -72,7 +72,7 @@ impl PlayerBuilder {
 
     pub fn build(self) -> Player {
         Player {
-            maxHealth: self.maxHealth,
+            max_health: self.max_health,
             health: self.health,
             hunger: self.hunger,
             body_temperature: self.body_temperature,
@@ -84,16 +84,49 @@ impl PlayerBuilder {
 }
 
 impl Player {
-    // Secondary
-    pub fn debugmode(&mut self) {
-        loop {
-            self.hunger = 0;
-            self.maxHealth = 1000;
-            self.health = 1000;
-            self.coins = 1000000;
-            self.body_temperature = 37;
-            self.state = State::Fine;
+    // Important functions
+    pub fn simulate(&mut self) {
+        self.consequences();
+        let state = match (self.health, self.body_temperature, self.hunger) {
+            (..=0, _, _) => State::Dead,
+            (_, _, 70..) => State::Starving,
+            (_, ..=0, _) => State::Freezing,
+            (_, _, 20..) => State::Hungry,
+            _ => State::Fine,
+        };
+        self.state = state;
+    }
+
+    // Sub important functions
+    fn consequences(&mut self) {
+        match self.state {
+            State::Starving => self.take_damage(2),
+            State::Freezing => self.take_damage(5),
+            _ => {}
         }
+    }
+
+    // Helper functions
+    pub fn take_damage(&mut self, damage: i32) {
+        self.health = (self.health - damage).clamp(0, 100);
+        println!("Hurt by {}", damage);
+    }
+
+    pub fn is_dead(&self) -> bool {
+        if self.state != State::Dead {
+            false
+        } else {
+            true
+        }
+    }
+
+    pub fn debugmode(&mut self) {
+        self.hunger = 0;
+        self.max_health = 1000;
+        self.health = 1000;
+        self.coins = 1000000;
+        self.body_temperature = 37;
+        self.state = State::Fine;
     }
 
     pub fn list_status(&self) {
@@ -102,5 +135,6 @@ impl Player {
             "Health: {}\nHunger: {}\nBody Temperature: {}\nCoins: {}",
             self.health, self.hunger, self.body_temperature, self.coins
         );
+        println!("Current State: {}", State::describe(&self.state));
     }
 }

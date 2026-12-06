@@ -1,0 +1,4 @@
+    Checking rewritten-survival-game v0.1.0 (/home/neet/personal/learning/rust/rewritten-survival-game)
+error: could not compile `rewritten-survival-game` (bin "rewritten-survival-game" test) due to 1 previous error; 3 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `rewritten-survival-game` (bin "rewritten-survival-game") due to 1 previous error; 3 warnings emitted

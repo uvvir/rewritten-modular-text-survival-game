@@ -91,8 +91,8 @@ impl Player {
     pub fn simulate(&mut self) {
         let state = match (self.health, self.body_temperature, self.hunger) {
             (..=0, _, _) => State::Dead,
-            (_, _, 70..) => State::Starving,
             (_, ..=0, _) => State::Freezing,
+            (_, _, 70..) => State::Starving,
             (_, _, 20..) => State::Hungry,
             _ => State::Fine,
         };
@@ -113,8 +113,8 @@ impl Player {
     // Sub important functions
     fn consequences(&mut self) {
         match self.state {
-            State::Starving => self.take_damage(2),
             State::Freezing => self.take_damage(5),
+            State::Starving => self.take_damage(2),
             _ => {}
         }
     }

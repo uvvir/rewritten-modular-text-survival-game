@@ -12,7 +12,7 @@ pub enum Command {
 impl Command {
     // Player Commands
     pub fn wait(plr: &mut Player, time: &mut GameTime) {
-        println!("You'll wait for 10 ticks - Better be worth it...");
+        println!("You'll wait for 9 ticks - Better be worth it...");
 
         for _ in 1..10 {
             plr.simulate();

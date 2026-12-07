@@ -1,0 +1,58 @@
+pub struct GameTime {
+    hour: i32,
+    day: i32,
+    time_scale: i32,
+    phase: Phases,
+}
+
+pub enum Phases {
+    Day,
+    Evening,
+    Night,
+}
+
+impl GameTime {
+    pub fn new(day: i32, hour: i32, time_scale: i32, phase: Phases) -> Self {
+        Self {
+            day: day,
+            hour: hour,
+            time_scale: time_scale,
+            phase: phase,
+        }
+    }
+
+    pub fn get_time(&self) -> (i32, i32) {
+        (self.day, self.hour)
+    }
+    pub fn get_phase(&self) -> &Phases {
+        &self.phase
+    }
+
+    pub fn advance(&mut self) {
+        if self.hour >= 24 {
+            self.hour = 0;
+            self.day += 1;
+        }
+
+        self.hour += 1 * self.time_scale;
+        self.phase = self.time_state();
+    }
+
+    pub fn time_state(&self) -> Phases {
+        match self.hour {
+            ..12 => Phases::Night,
+            12..16 => Phases::Day,
+            16.. => Phases::Evening,
+        }
+    }
+}
+
+impl Phases {
+    pub fn parse(&self) -> &str {
+        match self {
+            Self::Day => "Shining morning, lovely.",
+            Self::Evening => "Ah, almost night there. - Evening",
+            Self::Night => "It's nighty night.",
+        }
+    }
+}

@@ -1,4 +1,7 @@
-use crate::states::State;
+use crate::{
+    states::State,
+    world::{GameTime, Phases},
+};
 
 type Wood = i32;
 type Food = i32;
@@ -86,7 +89,6 @@ impl PlayerBuilder {
 impl Player {
     // Important functions
     pub fn simulate(&mut self) {
-        self.consequences();
         let state = match (self.health, self.body_temperature, self.hunger) {
             (..=0, _, _) => State::Dead,
             (_, _, 70..) => State::Starving,
@@ -95,6 +97,17 @@ impl Player {
             _ => State::Fine,
         };
         self.state = state;
+
+        self.hunger = (self.hunger + 2).clamp(0, 100);
+        self.consequences();
+    }
+
+    pub fn environmental_changes(&mut self, time: &GameTime) {
+        match time.get_phase() {
+            Phases::Day => self.body_temperature += 2,
+            Phases::Evening => self.body_temperature += 1,
+            Phases::Night => self.body_temperature -= 4,
+        }
     }
 
     // Sub important functions

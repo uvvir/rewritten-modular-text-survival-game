@@ -10,7 +10,10 @@ mod states;
 use plr::Player;
 use plr::PlayerBuilder;
 
-use crate::states::State;
+mod world;
+use world::GameTime;
+
+use crate::world::Phases;
 
 fn start() {
     println!(
@@ -31,7 +34,7 @@ fn start() {
 
 fn main() {
     let mut plr = PlayerBuilder::new().set_default_hunger(100).build();
-
+    let mut time = GameTime::new(0, 0, 1, Phases::Day);
     start();
 
     println!("The help command should show you every command you need");
@@ -42,14 +45,23 @@ fn main() {
     let mut input = String::new();
 
     loop {
+        time.time_state();
+        time.advance();
+
+        let (day, hour) = time.get_time();
+
         if plr.is_dead() {
             println!("You're dead - Woops");
             break;
         };
 
         // plr.debugmode();
+        plr.environmental_changes(&time);
         plr.simulate();
         plr.list_status();
+
+        println!("Current time: Day: {}, Hour: {}", day, hour);
+        println!("{}", time.get_phase().parse());
 
         print!("Enter your following action - ");
         stdout.flush().unwrap();

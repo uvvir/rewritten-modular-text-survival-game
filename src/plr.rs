@@ -1,13 +1,16 @@
+use std::io::{Stdin, Stdout};
+
 use crate::{
     states::State,
     world::{GameTime, Phases},
 };
+use rand::RngExt;
 
 type Wood = i32;
 type Food = i32;
 type Coins = i32;
 
-struct GameInventory {
+pub struct GameInventory {
     wood: Wood,
     food: Food,
 }
@@ -87,6 +90,83 @@ impl PlayerBuilder {
 }
 
 impl Player {
+    // Player commands
+    pub fn gather(&mut self) {
+        println!("I went out for to gather some sticks.");
+        let mut rng = rand::rng();
+
+        if rng.random_range(0..=10) <= 6 {
+            let amount = rng.random_range(1..4);
+
+            println!(
+                "I happen to come across {} sticks, maybe I could use that to craft something?",
+                amount
+            );
+
+            self.inventory.wood += amount;
+        } else {
+            println!("I came across nothing.");
+        }
+    }
+
+    pub fn eat(&mut self, s: &Stdin) {
+        if self.inventory.food <= 0 {
+            println!("I can't eat if I don't have anything to damn eat");
+            return;
+        }
+
+        println!("I have this amount of food - {}", self.inventory.food);
+
+        let mut amount = String::new();
+        println!("I wonder how much should I eat >");
+
+        s.read_line(&mut amount).unwrap();
+
+        let amount = amount.trim().to_lowercase();
+
+        match amount.parse::<i32>() {
+            Ok(n) => {
+                if n <= 0 {
+                    println!("Can't do that now can we good sir?");
+                    return;
+                }
+                if n > self.inventory.food {
+                    println!(
+                        "Alright alright, easy there, you don't have that much of food to eat."
+                    );
+                    return;
+                }
+                if self.hunger < 15 {
+                    println!("You barely even feel hungry to eat");
+                    return;
+                }
+
+                self.inventory.food -= n;
+                self.deplete_hunger(2 * n);
+                self.heal(1 + n);
+            }
+            Err(_) => println!("Not a valid number there good sir."),
+        }
+    }
+
+    pub fn forage(&mut self) {
+        println!("I went out for to forage something to eat.");
+        let mut rng = rand::rng();
+
+        if rng.random_range(0..=10) <= 2 {
+            let amount = rng.random_range(1..4);
+
+            println!(
+                "I happen to come across {} berries, I should probably eat that.",
+                amount
+            );
+
+            self.inventory.food += amount;
+        } else {
+            println!("I came across nothing.");
+        }
+    }
+
     // Important functions
     pub fn simulate(&mut self) {
         let state = match (self.health, self.body_temperature, self.hunger) {
@@ -98,7 +178,7 @@ impl Player {
         };
         self.state = state;
 
-        self.hunger = (self.hunger + 2).clamp(0, 100);
+        self.increase_hunger(2);
         self.consequences();
     }
 
@@ -125,12 +205,29 @@ impl Player {
         println!("Hurt by {}", damage);
     }
 
+    pub fn heal(&mut self, increasement: i32) {
+        self.health = (self.health + increasement).clamp(0, 100);
+        println!("You healed up by {}", increasement);
+    }
+
+    fn increase_hunger(&mut self, increasement: i32) {
+        self.hunger = (self.hunger + increasement).clamp(0, 100);
+    }
+
+    fn deplete_hunger(&mut self, by: i32) {
+        self.hunger = (self.hunger - by).clamp(0, 100);
+    }
+
     pub fn is_dead(&self) -> bool {
         if self.state != State::Dead {
             false
         } else {
             true
         }
+    }
+
+    pub fn get_inventory(&mut self) -> &mut GameInventory {
+        &mut self.inventory
     }
 
     pub fn debugmode(&mut self) {
@@ -145,7 +242,7 @@ impl Player {
     pub fn list_status(&self) {
         println!("Player - Status");
         println!(
-            "Health: {}\nHunger: {}\nBody Temperature: {}\nCoins: {}",
+            "Health: {}, Hunger: {}\nBody Temperature: {}, Coins: {}",
             self.health, self.hunger, self.body_temperature, self.coins
         );
         println!("Current State: {}", State::describe(&self.state));

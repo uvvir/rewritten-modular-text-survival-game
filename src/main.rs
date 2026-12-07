@@ -33,7 +33,7 @@ fn start() {
 }
 
 fn main() {
-    let mut plr = PlayerBuilder::new().set_default_hunger(100).build();
+    let mut plr = PlayerBuilder::new().build();
     let mut time = GameTime::new(0, 0, 1, Phases::Day);
     start();
 
@@ -45,7 +45,6 @@ fn main() {
     let mut input = String::new();
 
     loop {
-        time.time_state();
         time.advance();
 
         let (day, hour) = time.get_time();
@@ -75,6 +74,9 @@ fn main() {
         }
 
         match Command::parse(&input.trim().to_lowercase()) {
+            Command::Eat => plr.eat(&stdin),
+            Command::Gather => plr.gather(),
+            Command::Forage => plr.forage(),
             Command::Wait => Command::wait(&mut plr, &mut time),
             Command::Help => Command::list_all(),
             Command::Quit => {

@@ -2,6 +2,9 @@ use crate::{Player, world::GameTime};
 
 // List of commands
 pub enum Command {
+    Gather,
+    Eat,
+    Forage,
     Wait,
     Help,
     Quit,
@@ -10,7 +13,7 @@ pub enum Command {
 
 // Implementation of the enum
 impl Command {
-    // Player Commands
+    // General Commands
     pub fn wait(plr: &mut Player, time: &mut GameTime) {
         println!("You'll wait for 9 ticks - Better be worth it...");
 
@@ -23,22 +26,29 @@ impl Command {
     }
 
     // parsing the enum with an input
-    pub fn parse(input: &str) -> Command {
+    pub fn parse(input: &str) -> Self {
         match input {
-            "wait" | "w" => Command::Wait,
-            "quit" | "q" => Command::Quit,
-            "help" | "h" => Command::Help,
-            _ => Command::Unknown,
+            "forage" | "f" => Self::Forage,
+            "gather" | "g" => Self::Gather,
+            "eat" | "e" => Self::Eat,
+            "wait" | "w" => Self::Wait,
+            "quit" | "q" => Self::Quit,
+            "help" | "h" => Self::Help,
+            _ => Self::Unknown,
         }
     }
 
-    // used for the help command
+    // used for the help Self
     pub fn list_all() {
+        println!("1. Gather Command - Lets ya go out and try to gather some sticks or something..");
+        println!("Command: gather - g");
+        println!("2. Forage Command - Same with gather but rather you find food..");
+        println!("Command: forage - f");
         println!(
-            "1. Wait Command - The wait command makes you skip 10 ticks (There may be consquences as the simulation still goes on)"
+            "3. Wait Command - The wait command makes you skip 10 ticks (There may be consquences as the simulation still goes on)"
         );
         println!("Command: wait - w");
-        println!("2. Quit Command - It quits the game.");
+        println!("4. Quit Command - It quits the game.");
         println!("Command: quit - q");
     }
 }

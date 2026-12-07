@@ -1,4 +1,4 @@
-use crate::Player;
+use crate::{Player, world::GameTime};
 
 // List of commands
 pub enum Command {
@@ -11,11 +11,13 @@ pub enum Command {
 // Implementation of the enum
 impl Command {
     // Player Commands
-    pub fn wait(plr: &mut Player) {
+    pub fn wait(plr: &mut Player, time: &mut GameTime) {
         println!("You'll wait for 10 ticks - Better be worth it...");
 
         for _ in 1..10 {
             plr.simulate();
+            plr.environmental_changes(time);
+            time.advance();
         }
         println!("Damn, that was a quick wait.. You okay there bud?");
     }

@@ -75,7 +75,7 @@ fn main() {
         }
 
         match Command::parse(&input.trim().to_lowercase()) {
-            Command::Wait => Command::wait(&mut plr),
+            Command::Wait => Command::wait(&mut plr, &mut time),
             Command::Help => Command::list_all(),
             Command::Quit => {
                 println!("Story for another time.");

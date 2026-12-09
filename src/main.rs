@@ -82,7 +82,7 @@ fn main() {
 
         match Command::parse(&input) {
             Command::Eat => plr.eat(&stdin),
-            Command::Craft => craft_sys.craft(&mut plr, "campfire"),
+            Command::Craft => craft_sys.craft(&mut plr, &stdin),
             Command::Gather => plr.gather(),
             Command::Forage => plr.forage(),
             Command::Wait => Command::wait(&mut plr, &mut time),

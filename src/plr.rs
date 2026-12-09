@@ -43,7 +43,7 @@ impl PlayerBuilder {
             body_temperature: 37,
             state: State::Fine,
             inventory: GameInventory {
-                wood: 5000,
+                wood: 31,
                 food: 0,
                 tools: Vec::new(),
             },
@@ -171,20 +171,17 @@ impl Player {
 
     // Important functions
     pub fn simulate(&mut self) {
-        let state = match (self.health, self.body_temperature, self.hunger) {
-            (..=0, _, _) => State::Dead,
-            (_, ..=0, _) => State::Freezing,
-            (_, _, 70..) => State::Starving,
-            (_, _, 20..) => State::Hungry,
-            _ => State::Fine,
-        };
-        self.state = state;
-
         self.increase_hunger(2);
+        self.update_state();
         self.consequences();
+        self.update_state();
 
         for r in self.placements.iter_mut().chain(&mut self.inventory.tools) {
             r.deteriorate();
+
+            if r.call == "campfire" {
+                self.body_temperature += 6;
+            }
         }
 
         self.placements.retain(|r| r.durable_ticks > 0);
@@ -206,6 +203,17 @@ impl Player {
             State::Starving => self.take_damage(2),
             _ => {}
         }
+    }
+
+    pub fn update_state(&mut self) {
+        let state = match (self.health, self.body_temperature, self.hunger) {
+            (..=0, _, _) => State::Dead,
+            (_, ..=0, _) => State::Freezing,
+            (_, _, 70..) => State::Starving,
+            (_, _, 20..) => State::Hungry,
+            _ => State::Fine,
+        };
+        self.state = state;
     }
 
     // Helper functions
@@ -238,12 +246,12 @@ impl Player {
     }
 
     pub fn take_damage(&mut self, damage: i32) {
-        self.health = (self.health - damage).clamp(0, 100);
+        self.health = (self.health - damage).clamp(0, self.max_health);
         println!("Hurt by {}", damage);
     }
 
     pub fn heal(&mut self, increasement: i32) {
-        self.health = (self.health + increasement).clamp(0, 100);
+        self.health = (self.health + increasement).clamp(0, self.max_health);
         println!("You healed up by {}", increasement);
     }
 
@@ -276,11 +284,6 @@ impl Player {
     }
 
     pub fn push_placements(&mut self, recipe: Recipe) {
-        println!(
-            "DEBUG: Pushing placement -> {} Length: {}",
-            recipe.call,
-            self.placements.len()
-        );
         self.placements.push(recipe);
     }
 
@@ -303,7 +306,7 @@ impl Player {
         );
         println!("Current State: {}", State::describe(&self.state));
         println!(
-            "Resources: {}, {}",
+            "Resources: Wood - {}, Food - {}",
             self.inventory.wood, self.inventory.food
         );
 

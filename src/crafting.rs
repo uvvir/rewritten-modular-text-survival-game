@@ -1,5 +1,7 @@
+use std::io::Read;
+
 use crate::Player;
-use std::{collections::HashMap, hash::Hash};
+use crate::io::Stdin;
 
 #[derive(Clone)]
 pub enum ItemKind {
@@ -9,9 +11,15 @@ pub enum ItemKind {
 }
 
 #[derive(Clone)]
+pub enum RecipeKind {
+    Tool,
+    Placements,
+}
+
+#[derive(Clone)]
 pub struct Recipe {
     pub call: String,
-    pub kind: String,
+    pub kind: RecipeKind,
     ingredients: Vec<(ItemKind, i32)>,
     pub durable_ticks: i32,
 }
@@ -26,6 +34,25 @@ impl Recipe {
     }
 }
 
+impl RecipeKind {
+    pub fn parse(&self) -> &str {
+        match self {
+            Self::Placements => "Placements",
+            Self::Tool => "Tools",
+        }
+    }
+}
+
+impl ItemKind {
+    pub fn parse(&self) -> &str {
+        match self {
+            Self::Wood => "Wood",
+            Self::Food => "Food",
+            Self::Stones => "Stones",
+        }
+    }
+}
+
 // pardon the format, it's auto.
 impl Craft {
     pub fn new() -> Self {
@@ -33,13 +60,13 @@ impl Craft {
             crecipes: vec![
                 Recipe {
                     call: String::from("campfire"),
-                    kind: String::from("placement"),
+                    kind: RecipeKind::Placements,
                     ingredients: vec![(ItemKind::Wood, 30)],
                     durable_ticks: 8,
                 },
                 Recipe {
                     call: String::from("axe"),
-                    kind: String::from("tool"),
+                    kind: RecipeKind::Tool,
                     ingredients: vec![(ItemKind::Wood, 30), (ItemKind::Stones, 10)],
                     durable_ticks: 200,
                 },
@@ -50,14 +77,14 @@ impl Craft {
     pub fn create_recipe(
         &mut self,
         call: &str,
-        kind: &str,
+        kind: RecipeKind,
         ingredients: Vec<(ItemKind, i32)>,
         durability: i32,
     ) {
         self.crecipes.push({
             Recipe {
                 call: call.to_string(),
-                kind: kind.to_string(),
+                kind: kind,
                 ingredients: ingredients,
                 durable_ticks: durability,
             }
@@ -68,8 +95,32 @@ impl Craft {
         self.crecipes.iter().find(|r| r.call == call)
     }
 
-    pub fn craft(&self, plr: &mut Player, call: &str) {
-        match self.find_recipe(call) {
+    fn list_recipes(&self) {
+        if self.crecipes.is_empty() {
+            return;
+        }
+
+        println!("All recipes: ");
+        for r in &self.crecipes {
+            println!("{} - {}", r.call, r.durable_ticks);
+            for (kind, amount) in &r.ingredients {
+                println!("Ingredient: Kind - {}, Amount - {}", kind.parse(), amount);
+            }
+        }
+    }
+
+    pub fn craft(&self, plr: &mut Player, s: &Stdin) {
+        self.list_recipes();
+
+        let mut call = String::new();
+
+        println!("Enter the recipe call of your choice > ");
+
+        s.read_line(&mut call).unwrap();
+
+        let call = call.trim().to_lowercase();
+
+        match self.find_recipe(&call) {
             Some(r) => {
                 let consume = plr.consume_ingredients(&r.ingredients);
 
@@ -78,14 +129,10 @@ impl Craft {
                     return;
                 }
 
-                if r.kind == "tool" {
-                    plr.push_tools(r.clone());
-                    return;
-                }
-
-                if r.kind == "placement" {
-                    plr.push_placements(r.clone());
-                    return;
+                match r.kind {
+                    RecipeKind::Placements => plr.push_placements(r.clone()),
+                    RecipeKind::Tool => plr.push_tools(r.clone()),
+                    _ => println!("Failure."),
                 }
             }
             None => {

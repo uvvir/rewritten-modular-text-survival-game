@@ -5,6 +5,7 @@ pub enum Command {
     Gather,
     Eat,
     Forage,
+    Craft,
     Wait,
     Help,
     Quit,
@@ -34,6 +35,7 @@ impl Command {
             "wait" | "w" => Self::Wait,
             "quit" | "q" => Self::Quit,
             "help" | "h" => Self::Help,
+            "craft" | "c" => Self::Craft,
             _ => Self::Unknown,
         }
     }

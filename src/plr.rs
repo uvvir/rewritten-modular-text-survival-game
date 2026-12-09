@@ -1,18 +1,16 @@
 use std::io::{Stdin, Stdout};
 
 use crate::{
+    crafting::{Craft, ItemKind, Recipe},
     states::State,
     world::{GameTime, Phases},
 };
+
 use rand::RngExt;
-
-type Wood = i32;
-type Food = i32;
-type Coins = i32;
-
 pub struct GameInventory {
-    wood: Wood,
-    food: Food,
+    wood: i32,
+    food: i32,
+    tools: Vec<Recipe>,
 }
 
 pub struct Player {
@@ -22,8 +20,8 @@ pub struct Player {
     body_temperature: i32,
     state: State,
     inventory: GameInventory,
-    coins: Coins,
-    //placements: Vec<>
+    coins: i32,
+    placements: Vec<Recipe>,
 }
 
 pub struct PlayerBuilder {
@@ -33,8 +31,7 @@ pub struct PlayerBuilder {
     body_temperature: i32,
     state: State,
     inventory: GameInventory,
-    coins: Coins,
-    //placements: Vec<>
+    coins: i32,
 }
 
 impl PlayerBuilder {
@@ -45,7 +42,11 @@ impl PlayerBuilder {
             hunger: 0,
             body_temperature: 37,
             state: State::Fine,
-            inventory: GameInventory { wood: 0, food: 0 },
+            inventory: GameInventory {
+                wood: 5000,
+                food: 0,
+                tools: Vec::new(),
+            },
             coins: 45,
         }
     }
@@ -85,6 +86,7 @@ impl PlayerBuilder {
             state: self.state,
             inventory: self.inventory,
             coins: self.coins,
+            placements: Vec::new(),
         }
     }
 }
@@ -180,6 +182,13 @@ impl Player {
 
         self.increase_hunger(2);
         self.consequences();
+
+        for r in self.placements.iter_mut().chain(&mut self.inventory.tools) {
+            r.deteriorate();
+        }
+
+        self.placements.retain(|r| r.durable_ticks > 0);
+        self.inventory.tools.retain(|r| r.durable_ticks > 0);
     }
 
     pub fn environmental_changes(&mut self, time: &GameTime) {
@@ -200,6 +209,34 @@ impl Player {
     }
 
     // Helper functions
+    pub fn has_resources(&self, kind: &ItemKind, amount: i32) -> bool {
+        match kind {
+            ItemKind::Wood => self.inventory.wood >= amount,
+            ItemKind::Food => self.inventory.food >= amount,
+            ItemKind::Stones => false,
+        }
+    }
+
+    pub fn consume_ingredients(&mut self, ingredients: &[(ItemKind, i32)]) -> bool {
+        let has_all = ingredients
+            .iter()
+            .all(|(kind, amount)| self.has_resources(kind, *amount));
+
+        if !has_all {
+            return false;
+        }
+
+        for (kind, amount) in ingredients {
+            match kind {
+                ItemKind::Wood => self.inventory.wood -= amount,
+                ItemKind::Stones => {}
+                ItemKind::Food => self.inventory.food -= amount,
+            }
+        }
+
+        true
+    }
+
     pub fn take_damage(&mut self, damage: i32) {
         self.health = (self.health - damage).clamp(0, 100);
         println!("Hurt by {}", damage);
@@ -226,8 +263,25 @@ impl Player {
         }
     }
 
-    pub fn get_inventory(&mut self) -> &mut GameInventory {
-        &mut self.inventory
+    pub fn get_current_wood(&self) -> i32 {
+        self.inventory.wood
+    }
+
+    pub fn get_current_food(&self) -> i32 {
+        self.inventory.food
+    }
+
+    pub fn push_tools(&mut self, r: Recipe) {
+        self.inventory.tools.push(r);
+    }
+
+    pub fn push_placements(&mut self, recipe: Recipe) {
+        println!(
+            "DEBUG: Pushing placement -> {} Length: {}",
+            recipe.call,
+            self.placements.len()
+        );
+        self.placements.push(recipe);
     }
 
     pub fn debugmode(&mut self) {
@@ -237,6 +291,8 @@ impl Player {
         self.coins = 1000000;
         self.body_temperature = 37;
         self.state = State::Fine;
+        self.inventory.wood = 100000;
+        self.inventory.food = 100000;
     }
 
     pub fn list_status(&self) {
@@ -246,5 +302,29 @@ impl Player {
             self.health, self.hunger, self.body_temperature, self.coins
         );
         println!("Current State: {}", State::describe(&self.state));
+        println!(
+            "Resources: {}, {}",
+            self.inventory.wood, self.inventory.food
+        );
+
+        self.list_inventory();
+    }
+
+    pub fn list_inventory(&self) {
+        if !self.placements.is_empty() || !self.inventory.tools.is_empty() {
+            for t in &self.inventory.tools {
+                println!(
+                    "Tool - {} - Disappears in {} ticks",
+                    t.call, t.durable_ticks
+                );
+            }
+
+            for p in &self.placements {
+                println!(
+                    "Placement - {} - Disappears in {} ticks",
+                    p.call, p.durable_ticks
+                );
+            }
+        }
     }
 }

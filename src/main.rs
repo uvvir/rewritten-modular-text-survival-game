@@ -13,7 +13,10 @@ use plr::PlayerBuilder;
 mod world;
 use world::GameTime;
 
+use crate::crafting::Craft;
 use crate::world::Phases;
+
+mod crafting;
 
 fn start() {
     println!(
@@ -34,6 +37,8 @@ fn start() {
 
 fn main() {
     let mut plr = PlayerBuilder::new().build();
+    let craft_sys = Craft::new();
+
     let mut time = GameTime::new(0, 0, 1, Phases::Day);
     start();
 
@@ -54,7 +59,7 @@ fn main() {
             break;
         };
 
-        // plr.debugmode();
+        //plr.debugmode();
         plr.environmental_changes(&time);
         plr.simulate();
         plr.list_status();
@@ -73,8 +78,11 @@ fn main() {
             continue;
         }
 
-        match Command::parse(&input.trim().to_lowercase()) {
+        let input = input.trim().to_lowercase();
+
+        match Command::parse(&input) {
             Command::Eat => plr.eat(&stdin),
+            Command::Craft => craft_sys.craft(&mut plr, "campfire"),
             Command::Gather => plr.gather(),
             Command::Forage => plr.forage(),
             Command::Wait => Command::wait(&mut plr, &mut time),

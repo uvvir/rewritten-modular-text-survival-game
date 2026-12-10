@@ -44,7 +44,7 @@ impl Command {
     pub fn parse(input: &str) -> Self {
         match input {
             "sleep" | "sp" => Self::Sleep,
-            "chop" | "c" => Self::Chop,
+            "chop" | "cp" => Self::Chop,
             "mine" | "m" => Self::Mine,
             "buy" | "b" | "purchase" | "p" => Self::Buy,
             "sell" | "s" => Self::Sell,

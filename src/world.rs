@@ -29,13 +29,13 @@ impl GameTime {
     }
 
     pub fn advance(&mut self) {
+        self.hour += 1 * self.time_scale;
+        self.phase = self.time_state();
+
         if self.hour >= 24 {
             self.hour = 0;
             self.day += 1;
         }
-
-        self.hour += 1 * self.time_scale;
-        self.phase = self.time_state();
     }
 
     pub fn time_state(&self) -> Phases {

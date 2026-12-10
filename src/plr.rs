@@ -1,11 +1,10 @@
-use std::io::{Stdin, Stdout};
-
 use crate::{
-    crafting::{Craft, ItemKind, Recipe},
+    crafting::{ItemKind, Recipe},
     states::State,
-    villages::{Offer, Village},
+    villages::Village,
     world::{GameTime, Phases},
 };
+use std::io::Stdin;
 
 use rand::RngExt;
 pub struct GameInventory {
@@ -49,7 +48,7 @@ impl PlayerBuilder {
             body_temperature: 37,
             state: State::Fine,
             inventory: GameInventory {
-                wood: 31,
+                wood: 0,
                 food: 0,
                 stone: 0,
                 tools: Vec::new(),
@@ -128,7 +127,7 @@ impl Player {
             return;
         }
 
-        if self.placements.iter().find(|r| r.call == "bed").is_some() || self.village.is_some() {
+        if self.placements.iter().any(|r| r.call == "bed") || self.village.is_some() {
             println!(
                 "feeling your eyes already dropping down, You lay down on your bed and fall asleep..."
             );
@@ -600,6 +599,9 @@ impl Player {
         self.consequences();
         self.update_state();
 
+        self.placements.retain(|r| r.durable_ticks > 0);
+        self.inventory.tools.retain(|r| r.durable_ticks > 0);
+
         for r in self.placements.iter_mut().chain(&mut self.inventory.tools) {
             r.deteriorate();
 
@@ -619,9 +621,6 @@ impl Player {
         if self.exhaustion >= 100 {
             self.take_damage(3);
         }
-
-        self.placements.retain(|r| r.durable_ticks > 0);
-        self.inventory.tools.retain(|r| r.durable_ticks > 0);
     }
 
     pub fn environmental_changes(&mut self, time: &GameTime) {

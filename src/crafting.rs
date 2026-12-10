@@ -5,7 +5,7 @@ use crate::io::Stdin;
 pub enum ItemKind {
     Wood,
     Food,
-    Stones,
+    Stone,
     Unknown,
 }
 
@@ -47,7 +47,7 @@ impl ItemKind {
         match self {
             Self::Wood => "Wood",
             Self::Food => "Food",
-            Self::Stones => "Stones",
+            Self::Stone => "Stone",
             _ => "Unknown",
         }
     }
@@ -56,7 +56,7 @@ impl ItemKind {
         match input {
             "wood" => Self::Wood,
             "food" => Self::Food,
-            "stones" => Self::Stones,
+            "stone" => Self::Stone,
             _ => Self::Unknown,
         }
     }
@@ -70,13 +70,25 @@ impl Craft {
                 Recipe {
                     call: String::from("campfire"),
                     kind: RecipeKind::Placements,
-                    ingredients: vec![(ItemKind::Wood, 30)],
+                    ingredients: vec![(ItemKind::Wood, 25)],
                     durable_ticks: 8,
+                },
+                Recipe {
+                    call: String::from("bed"),
+                    kind: RecipeKind::Placements,
+                    ingredients: vec![(ItemKind::Wood, 50)],
+                    durable_ticks: 88,
                 },
                 Recipe {
                     call: String::from("axe"),
                     kind: RecipeKind::Tool,
-                    ingredients: vec![(ItemKind::Wood, 30), (ItemKind::Stones, 10)],
+                    ingredients: vec![(ItemKind::Wood, 30), (ItemKind::Stone, 10)],
+                    durable_ticks: 200,
+                },
+                Recipe {
+                    call: String::from("pickaxe"),
+                    kind: RecipeKind::Tool,
+                    ingredients: vec![(ItemKind::Wood, 60), (ItemKind::Stone, 30)],
                     durable_ticks: 200,
                 },
             ],

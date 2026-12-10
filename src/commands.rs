@@ -2,6 +2,9 @@ use crate::{Player, villages::Offer, world::GameTime};
 
 // List of commands
 pub enum Command {
+    Sleep,
+    Chop,
+    Mine,
     Buy,
     Sell,
     Walk,
@@ -40,6 +43,9 @@ impl Command {
     // parsing the enum with an input
     pub fn parse(input: &str) -> Self {
         match input {
+            "sleep" | "sp" => Self::Sleep,
+            "chop" | "c" => Self::Chop,
+            "mine" | "m" => Self::Mine,
             "buy" | "b" | "purchase" | "p" => Self::Buy,
             "sell" | "s" => Self::Sell,
             "walk" => Self::Walk,

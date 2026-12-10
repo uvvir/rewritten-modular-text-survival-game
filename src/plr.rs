@@ -11,6 +11,7 @@ use rand::RngExt;
 pub struct GameInventory {
     wood: i32,
     food: i32,
+    stone: i32,
     tools: Vec<Recipe>,
 }
 
@@ -18,6 +19,7 @@ pub struct Player {
     health: i32,
     max_health: i32,
     hunger: i32,
+    exhaustion: i32,
     body_temperature: i32,
     state: State,
     inventory: GameInventory,
@@ -30,6 +32,7 @@ pub struct PlayerBuilder {
     health: i32,
     max_health: i32,
     hunger: i32,
+    exhaustion: i32,
     body_temperature: i32,
     state: State,
     inventory: GameInventory,
@@ -42,11 +45,13 @@ impl PlayerBuilder {
             max_health: 100,
             health: 100.clamp(0, 100),
             hunger: 0,
+            exhaustion: 0,
             body_temperature: 37,
             state: State::Fine,
             inventory: GameInventory {
                 wood: 31,
                 food: 0,
+                stone: 0,
                 tools: Vec::new(),
             },
             coins: 45,
@@ -84,6 +89,7 @@ impl PlayerBuilder {
             max_health: self.max_health,
             health: self.health,
             hunger: self.hunger,
+            exhaustion: self.exhaustion,
             body_temperature: self.body_temperature,
             state: self.state,
             inventory: self.inventory,
@@ -95,8 +101,178 @@ impl PlayerBuilder {
 }
 
 impl Player {
+    pub fn new() -> Self {
+        Self {
+            max_health: 100,
+            health: 100.clamp(0, 100),
+            hunger: 0,
+            exhaustion: 0,
+            body_temperature: 37,
+            state: State::Fine,
+            inventory: GameInventory {
+                wood: 0,
+                food: 0,
+                stone: 0,
+                tools: Vec::new(),
+            },
+            coins: 45,
+            placements: Vec::new(),
+            village: None,
+        }
+    }
+
     // Player commands
+    pub fn sleep(&mut self, time: &mut GameTime) {
+        if self.exhaustion <= 30 {
+            println!("You are not sleepy enough yet!");
+            return;
+        }
+
+        if self.placements.iter().find(|r| r.call == "bed").is_some() || self.village.is_some() {
+            println!(
+                "feeling your eyes already dropping down, You lay down on your bed and fall asleep..."
+            );
+            println!("Zzzzzzz");
+
+            for _ in 0..=7 {
+                self.environmental_changes(time);
+                self.simulate();
+                time.advance();
+                self.decrease_exhaustion(10);
+            }
+        } else {
+            println!("What a rough sleep spot... Yet you decide to sleep anyways.");
+            println!("Zzzzzz..");
+
+            for _ in 0..=7 {
+                self.environmental_changes(time);
+                self.simulate();
+                time.advance();
+                self.decrease_exhaustion(3);
+            }
+        }
+    }
+    pub fn chop(&mut self, s: &Stdin) {
+        if self.is_exhausted() {
+            println!("You're too exhausted for that.");
+            return;
+        }
+
+        if self.village.is_some() {
+            println!("You're in a village now aren't ya? the town folks wouldn't love this.");
+            println!(
+                "The trees are their goddess or something, they always go on rambling about nameless heretics."
+            );
+            return;
+        }
+
+        let Some(axe) = self.inventory.tools.iter_mut().find(|r| r.call == "axe") else {
+            println!("You can't just go around trying to punch some trees like a maniac.");
+            return;
+        };
+
+        let mut rng = rand::rng();
+
+        println!("So you're trying to chop some trees?");
+        println!("Alright then.");
+
+        let mut input = String::new();
+
+        s.read_line(&mut input).unwrap();
+        println!("Chop!");
+        s.read_line(&mut input).unwrap();
+        println!("Chop!");
+        s.read_line(&mut input).unwrap();
+        println!("Chop!");
+
+        let chances = rng.random_range(0..=1);
+        let amount = rng.random_range(6..20);
+
+        match chances {
+            1 => {
+                println!("You successfully chopped down a tree! here is your reward bud");
+                println!("{} of wood has been added to your inventory", amount);
+                self.inventory.wood += amount;
+                axe.durable_ticks -= 35;
+            }
+            0 => {
+                println!(
+                    "Oops... you didn't really chop down the tree huh... well here is something at least"
+                );
+                println!("2 of sticks has been added to your inventory");
+                self.inventory.wood += 2;
+                return;
+            }
+            _ => {
+                println!("Some kind of failure retardation happened there");
+            }
+        }
+    }
+
+    pub fn mining(&mut self, s: &Stdin) {
+        if self.is_exhausted() {
+            println!("You're too exhausted for that.");
+            return;
+        }
+        if self.village.is_some() {
+            println!("You're in a village now aren't ya? the town folks wouldn't love this.");
+            println!(
+                "The trees are their goddess or something, they always go on rambling about nameless heretics."
+            );
+            return;
+        }
+
+        let Some(pickaxe) = self
+            .inventory
+            .tools
+            .iter_mut()
+            .find(|r| r.call == "pickaxe")
+        else {
+            println!("You can't just go around trying to punch some stones like a maniac.");
+            return;
+        };
+
+        let mut rng = rand::rng();
+
+        println!("So you're trying to mine some stones now huh?");
+        println!("Alright then.");
+
+        let mut input = String::new();
+
+        s.read_line(&mut input).unwrap();
+        println!("Mine!");
+        s.read_line(&mut input).unwrap();
+        println!("Mine!");
+        s.read_line(&mut input).unwrap();
+        println!("Mine!");
+
+        let chances = rng.random_range(0..=1);
+        let amount = rng.random_range(8..35);
+
+        match chances {
+            1 => {
+                println!("You successfully mined a stone! here is your reward bud");
+                println!("{} of stones has been added to your inventory", amount);
+                self.inventory.stone += amount;
+                pickaxe.durable_ticks -= 45;
+            }
+            0 => {
+                println!(
+                    "Oops... you didn't really mine down the stone huh... well better luck next time"
+                );
+                return;
+            }
+            _ => {
+                println!("Some kind of failure retardation happened there");
+            }
+        }
+    }
+
     pub fn purchase(&mut self, s: &Stdin) {
+        if self.is_exhausted() {
+            println!("You're too exhausted for that.");
+            return;
+        }
         let Some(v) = &self.village else {
             println!(
                 "You're not in a village now to initiate a purchase, perhaps you can use the (walk) command?"
@@ -171,6 +347,14 @@ impl Player {
                             price, n
                         );
                     }
+                    ItemKind::Stone => {
+                        self.coins -= price;
+                        self.inventory.stone += n;
+                        println!(
+                            "{} has been deducted from your coins in exchange you have obtained {} of stones",
+                            price, n
+                        );
+                    }
                     _ => {}
                 }
             }
@@ -181,6 +365,10 @@ impl Player {
     }
 
     pub fn sell(&mut self, s: &Stdin) {
+        if self.is_exhausted() {
+            println!("You're too exhausted for that.");
+            return;
+        }
         let Some(v) = &self.village else {
             println!(
                 "You're not in a village now to sell your items, perhaps you can use the (walk) command?"
@@ -260,6 +448,19 @@ impl Player {
                             gain, n
                         );
                     }
+                    ItemKind::Stone => {
+                        if self.inventory.stone < n {
+                            println!("You don't have enough to sell now do ya?");
+                            return;
+                        }
+
+                        self.coins += gain;
+                        self.inventory.stone -= n;
+                        println!(
+                            "{} has been added to your coins in exchange you have lost {} of stones",
+                            gain, n
+                        );
+                    }
                     _ => {}
                 }
             }
@@ -270,14 +471,14 @@ impl Player {
     }
 
     pub fn walk(&mut self, time: &mut GameTime) {
+        if self.is_exhausted() {
+            println!("You're too exhausted for that.");
+            return;
+        }
         println!("Time for a good walk.");
 
         let mut rng = rand::rng();
-        for _ in 0..5 {
-            self.environmental_changes(time);
-            self.simulate();
-            time.advance();
-        }
+        self.ticks_passing(10, time);
 
         if rng.random_range(1..=10) <= 3 {
             let village = Village::new();
@@ -295,18 +496,36 @@ impl Player {
     }
 
     pub fn gather(&mut self) {
-        println!("I went out for to gather some sticks.");
+        if self.is_exhausted() {
+            println!("You're too exhausted for that.");
+            return;
+        }
+
+        println!("I went out for to gather.");
         let mut rng = rand::rng();
 
         if rng.random_range(0..=10) <= 6 {
             let amount = rng.random_range(1..4);
+            let selector_list = [ItemKind::Wood, ItemKind::Stone];
+            let selected_type = &selector_list[rng.random_range(0..selector_list.len())];
 
-            println!(
-                "I happen to come across {} sticks, maybe I could use that to craft something?",
-                amount
-            );
-
-            self.inventory.wood += amount;
+            match selected_type {
+                ItemKind::Wood => {
+                    println!(
+                        "I happen to come across {} sticks, maybe I could use that to craft something?",
+                        amount
+                    );
+                    self.inventory.wood += amount;
+                }
+                ItemKind::Stone => {
+                    println!(
+                        "I happen to come across {} stones, maybe I could use that to craft something?",
+                        amount
+                    );
+                    self.inventory.stone += amount;
+                }
+                _ => {}
+            }
         } else {
             println!("I came across nothing.");
         }
@@ -353,6 +572,10 @@ impl Player {
     }
 
     pub fn forage(&mut self) {
+        if self.is_exhausted() {
+            println!("You're too exhausted for that.");
+            return;
+        }
         println!("I went out for to forage something to eat.");
         let mut rng = rand::rng();
 
@@ -386,7 +609,15 @@ impl Player {
         }
 
         if let Some(v) = &self.village {
-            self.body_temperature -= v.heat_increasement;
+            self.body_temperature += v.heat_increasement;
+        }
+
+        if self.body_temperature >= 75 {
+            self.take_damage(7);
+        }
+
+        if self.exhaustion >= 100 {
+            self.take_damage(3);
         }
 
         self.placements.retain(|r| r.durable_ticks > 0);
@@ -395,9 +626,15 @@ impl Player {
 
     pub fn environmental_changes(&mut self, time: &GameTime) {
         match time.get_phase() {
-            Phases::Day => self.body_temperature += 2,
+            Phases::Day => {
+                self.body_temperature += 2;
+                self.increase_exhaustion(1);
+            }
             Phases::Evening => self.body_temperature += 1,
-            Phases::Night => self.body_temperature -= 4,
+            Phases::Night => {
+                self.body_temperature -= 4;
+                self.increase_exhaustion(6);
+            }
         }
     }
 
@@ -422,16 +659,34 @@ impl Player {
     }
 
     // Helper functions
+    pub fn ticks_passing(&mut self, tick_amount: i32, time: &mut GameTime) {
+        for _ in 0..tick_amount {
+            self.environmental_changes(time);
+            self.simulate();
+            time.advance();
+        }
+    }
 
-    pub fn in_village(&self) -> Option<&Village> {
-        self.village.as_ref()
+    pub fn is_exhausted(&self) -> bool {
+        if self.exhaustion >= 45 {
+            return true;
+        }
+        false
+    }
+
+    pub fn increase_exhaustion(&mut self, amount: i32) {
+        self.exhaustion = (self.exhaustion + amount).clamp(0, 100);
+    }
+
+    pub fn decrease_exhaustion(&mut self, amount: i32) {
+        self.exhaustion = (self.exhaustion - amount).clamp(0, 100);
     }
 
     pub fn has_resources(&self, kind: &ItemKind, amount: i32) -> bool {
         match kind {
             ItemKind::Wood => self.inventory.wood >= amount,
             ItemKind::Food => self.inventory.food >= amount,
-            ItemKind::Stones => false,
+            ItemKind::Stone => self.inventory.stone >= amount,
             _ => false,
         }
     }
@@ -448,7 +703,7 @@ impl Player {
         for (kind, amount) in ingredients {
             match kind {
                 ItemKind::Wood => self.inventory.wood -= amount,
-                ItemKind::Stones => {}
+                ItemKind::Stone => self.inventory.stone -= amount,
                 ItemKind::Food => self.inventory.food -= amount,
                 ItemKind::Unknown => println!("Unknown Ingredient."),
             }
@@ -513,13 +768,13 @@ impl Player {
     pub fn list_status(&self) {
         println!("Player - Status");
         println!(
-            "Health: {}, Hunger: {}\nBody Temperature: {}, Coins: {}",
-            self.health, self.hunger, self.body_temperature, self.coins
+            "Health: {}, Hunger: {}\nBody Temperature: {}, Coins: {}, \nExhaustion: {}",
+            self.health, self.hunger, self.body_temperature, self.coins, self.exhaustion
         );
         println!("Current State: {}", State::describe(&self.state));
         println!(
-            "Resources: Wood - {}, Food - {}",
-            self.inventory.wood, self.inventory.food
+            "Resources: Wood - {}, Food - {}, Stones - {}",
+            self.inventory.wood, self.inventory.food, self.inventory.stone
         );
 
         self.list_inventory();

@@ -31,16 +31,15 @@ fn start() {
 
     println!("...");
     println!("What am i supposed to do?");
-
-    println!("I should survive.");
     println!("...");
 }
 
+// as a last add, i'll probably be adding Events and mobs to fight
 fn main() {
-    let mut plr = PlayerBuilder::new().build();
+    let mut plr = Player::new();
     let craft_sys = Craft::new();
 
-    let mut time = GameTime::new(0, 0, 1, Phases::Day);
+    let mut time = GameTime::new(0, 12, 1, Phases::Day);
     start();
 
     println!("The help command should show you every command you need");
@@ -82,6 +81,9 @@ fn main() {
         }
 
         match Command::parse(&input) {
+            Command::Sleep => plr.sleep(&mut time),
+            Command::Chop => plr.chop(&stdin),
+            Command::Mine => plr.mining(&stdin),
             Command::Buy => plr.purchase(&stdin),
             Command::Sell => plr.sell(&stdin),
             Command::Eat => plr.eat(&stdin),

@@ -1,7 +1,11 @@
-use crate::{Player, world::GameTime};
+use crate::{Player, villages::Offer, world::GameTime};
 
 // List of commands
 pub enum Command {
+    Buy,
+    Sell,
+    Walk,
+    Description,
     Gather,
     Eat,
     Forage,
@@ -26,9 +30,20 @@ impl Command {
         println!("Damn, that was a quick wait.. You okay there bud?");
     }
 
+    pub fn desc(plr: &mut Player) -> &str {
+        match &plr.village {
+            Some(v) => v.get_description(),
+            None => "You're not in a village now are you?",
+        }
+    }
+
     // parsing the enum with an input
     pub fn parse(input: &str) -> Self {
         match input {
+            "buy" | "b" | "purchase" | "p" => Self::Buy,
+            "sell" | "s" => Self::Sell,
+            "walk" => Self::Walk,
+            "desc" | "description" => Self::Description,
             "forage" | "f" => Self::Forage,
             "gather" | "g" => Self::Gather,
             "eat" | "e" => Self::Eat,

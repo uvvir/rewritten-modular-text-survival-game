@@ -17,6 +17,7 @@ use crate::crafting::Craft;
 use crate::world::Phases;
 
 mod crafting;
+mod villages;
 
 fn start() {
     println!(
@@ -73,20 +74,24 @@ fn main() {
         input.clear();
         stdin.read_line(&mut input).unwrap();
 
+        let input = input.trim().to_lowercase();
+
         if input.is_empty() {
             println!("An empty input, please enter a valid command.");
             continue;
         }
 
-        let input = input.trim().to_lowercase();
-
         match Command::parse(&input) {
+            Command::Buy => plr.purchase(&stdin),
+            Command::Sell => plr.sell(&stdin),
             Command::Eat => plr.eat(&stdin),
-            Command::Craft => craft_sys.craft(&mut plr, &stdin),
             Command::Gather => plr.gather(),
             Command::Forage => plr.forage(),
+            Command::Walk => plr.walk(&mut time),
+            Command::Craft => craft_sys.craft(&mut plr, &stdin),
             Command::Wait => Command::wait(&mut plr, &mut time),
             Command::Help => Command::list_all(),
+            Command::Description => println!("{}", Command::desc(&mut plr)),
             Command::Quit => {
                 println!("Story for another time.");
                 break;

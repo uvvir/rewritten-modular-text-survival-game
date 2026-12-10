@@ -3,6 +3,7 @@ use std::io::{Stdin, Stdout};
 use crate::{
     crafting::{Craft, ItemKind, Recipe},
     states::State,
+    villages::{Offer, Village},
     world::{GameTime, Phases},
 };
 
@@ -22,6 +23,7 @@ pub struct Player {
     inventory: GameInventory,
     coins: i32,
     placements: Vec<Recipe>,
+    pub village: Option<Village>,
 }
 
 pub struct PlayerBuilder {
@@ -87,12 +89,211 @@ impl PlayerBuilder {
             inventory: self.inventory,
             coins: self.coins,
             placements: Vec::new(),
+            village: None,
         }
     }
 }
 
 impl Player {
     // Player commands
+    pub fn purchase(&mut self, s: &Stdin) {
+        let Some(v) = &self.village else {
+            println!(
+                "You're not in a village now to initiate a purchase, perhaps you can use the (walk) command?"
+            );
+            return;
+        };
+
+        v.get_poffers();
+
+        let mut input = String::new();
+        println!("Oh so you wish to initiate a purchase with the village?");
+
+        println!("Enter what kind of item you wish to buy then > ");
+
+        s.read_line(&mut input).unwrap();
+        let input = input.trim().to_lowercase();
+
+        if input.is_empty() {
+            println!("You cannot just enter nothing lad, awful.");
+            return;
+        }
+
+        let item = ItemKind::translate(&input);
+
+        if item == ItemKind::Unknown {
+            println!("This is not a valid item.");
+            return;
+        }
+
+        let Some(offer) = &v.find_item(&item) else {
+            println!("Ah the village doesn't have this item that you wish for.");
+            return;
+        };
+
+        let mut amount = String::new();
+        println!("So, how much of the item do you want to buy? > ");
+
+        s.read_line(&mut amount).unwrap();
+
+        let amount = amount.trim();
+
+        match amount.parse::<i32>() {
+            Ok(n) => {
+                if n <= 0 {
+                    println!(
+                        "You can't just put on negatives or zero then get away with it, I know my stuff!"
+                    );
+                    return;
+                }
+
+                let price = offer.purchase_offer * n;
+
+                if self.coins < price {
+                    println!("Too low on money to buy that/that much.");
+                    return;
+                }
+
+                match item {
+                    ItemKind::Food => {
+                        self.coins -= price;
+                        self.inventory.food += n;
+                        println!(
+                            "{} has been deducted from your coins in exchange you have obtained {} of food",
+                            price, n
+                        );
+                    }
+                    ItemKind::Wood => {
+                        self.coins -= price;
+                        self.inventory.wood += n;
+                        println!(
+                            "{} has been deducted from your coins in exchange you have obtained {} of wood",
+                            price, n
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            Err(_) => {
+                println!("Ah this is not a valid number you entered there");
+            }
+        }
+    }
+
+    pub fn sell(&mut self, s: &Stdin) {
+        let Some(v) = &self.village else {
+            println!(
+                "You're not in a village now to sell your items, perhaps you can use the (walk) command?"
+            );
+            return;
+        };
+
+        v.get_poffers();
+
+        let mut input = String::new();
+        println!("Oh so you wish to sell your items to the village?");
+
+        println!("Enter what kind of item you wish to sell then > ");
+
+        s.read_line(&mut input).unwrap();
+        let input = input.trim().to_lowercase();
+
+        if input.is_empty() {
+            println!("You cannot just enter nothing lad, awful.");
+            return;
+        }
+
+        let item = ItemKind::translate(&input);
+
+        if item == ItemKind::Unknown {
+            println!("This is not a valid item.");
+            return;
+        }
+
+        let Some(offer) = &v.find_item(&item) else {
+            println!("Ah the village doesn't buy this item.");
+            return;
+        };
+
+        let mut amount = String::new();
+        println!("So, how much of the item do you want to sell? > ");
+
+        s.read_line(&mut amount).unwrap();
+
+        let amount = amount.trim();
+
+        match amount.parse::<i32>() {
+            Ok(n) => {
+                if n <= 0 {
+                    println!(
+                        "You can't just put on negatives or zero then get away with it, I know my stuff!"
+                    );
+                    return;
+                }
+
+                let gain = offer.sell_offer * n;
+
+                match item {
+                    ItemKind::Food => {
+                        if self.inventory.food < n {
+                            println!("You don't have enough to sell now do ya?");
+                            return;
+                        }
+
+                        self.coins += gain;
+                        self.inventory.food -= n;
+                        println!(
+                            "{} has been added to your coins in exchange you have lost {} of food",
+                            gain, n
+                        );
+                    }
+                    ItemKind::Wood => {
+                        if self.inventory.wood < n {
+                            println!("You don't have enough to sell now do ya?");
+                            return;
+                        }
+
+                        self.coins += gain;
+                        self.inventory.wood -= n;
+                        println!(
+                            "{} has been added to your coins in exchange you have lost {} of wood",
+                            gain, n
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            Err(_) => {
+                println!("Ah this is not a valid number you entered there");
+            }
+        }
+    }
+
+    pub fn walk(&mut self, time: &mut GameTime) {
+        println!("Time for a good walk.");
+
+        let mut rng = rand::rng();
+        for _ in 0..5 {
+            self.environmental_changes(time);
+            self.simulate();
+            time.advance();
+        }
+
+        if rng.random_range(1..=10) <= 3 {
+            let village = Village::new();
+            println!(
+                "I happen to come across a village by the name of {}, perhaps I should trade with them?",
+                village.get_name()
+            );
+
+            self.village = Some(village);
+            return;
+        }
+
+        self.village = None;
+        println!("I came across nothing");
+    }
+
     pub fn gather(&mut self) {
         println!("I went out for to gather some sticks.");
         let mut rng = rand::rng();
@@ -184,6 +385,10 @@ impl Player {
             }
         }
 
+        if let Some(v) = &self.village {
+            self.body_temperature -= v.heat_increasement;
+        }
+
         self.placements.retain(|r| r.durable_ticks > 0);
         self.inventory.tools.retain(|r| r.durable_ticks > 0);
     }
@@ -217,11 +422,17 @@ impl Player {
     }
 
     // Helper functions
+
+    pub fn in_village(&self) -> Option<&Village> {
+        self.village.as_ref()
+    }
+
     pub fn has_resources(&self, kind: &ItemKind, amount: i32) -> bool {
         match kind {
             ItemKind::Wood => self.inventory.wood >= amount,
             ItemKind::Food => self.inventory.food >= amount,
             ItemKind::Stones => false,
+            _ => false,
         }
     }
 
@@ -239,6 +450,7 @@ impl Player {
                 ItemKind::Wood => self.inventory.wood -= amount,
                 ItemKind::Stones => {}
                 ItemKind::Food => self.inventory.food -= amount,
+                ItemKind::Unknown => println!("Unknown Ingredient."),
             }
         }
 

@@ -1,13 +1,12 @@
-use std::io::Read;
-
 use crate::Player;
 use crate::io::Stdin;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum ItemKind {
     Wood,
     Food,
     Stones,
+    Unknown,
 }
 
 #[derive(Clone)]
@@ -49,6 +48,16 @@ impl ItemKind {
             Self::Wood => "Wood",
             Self::Food => "Food",
             Self::Stones => "Stones",
+            _ => "Unknown",
+        }
+    }
+
+    pub fn translate(input: &str) -> Self {
+        match input {
+            "wood" => Self::Wood,
+            "food" => Self::Food,
+            "stones" => Self::Stones,
+            _ => Self::Unknown,
         }
     }
 }

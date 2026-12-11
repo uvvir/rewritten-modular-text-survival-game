@@ -1,5 +1,6 @@
 use crate::{
     crafting::{ItemKind, Recipe},
+    events::EventCarrier,
     states::State,
     villages::Village,
     world::{GameTime, Phases},
@@ -109,9 +110,9 @@ impl Player {
             body_temperature: 37,
             state: State::Fine,
             inventory: GameInventory {
-                wood: 0,
-                food: 0,
-                stone: 0,
+                wood: 40,
+                food: 25,
+                stone: 15,
                 tools: Vec::new(),
             },
             coins: 45,
@@ -121,7 +122,7 @@ impl Player {
     }
 
     // Player commands
-    pub fn sleep(&mut self, time: &mut GameTime) {
+    pub fn sleep(&mut self, time: &mut GameTime, event: &mut EventCarrier) {
         if self.exhaustion <= 30 {
             println!("You are not sleepy enough yet!");
             return;
@@ -136,7 +137,7 @@ impl Player {
             for _ in 0..=7 {
                 self.environmental_changes(time);
                 self.simulate();
-                time.advance();
+                time.advance(event);
                 self.decrease_exhaustion(10);
             }
         } else {
@@ -146,7 +147,7 @@ impl Player {
             for _ in 0..=7 {
                 self.environmental_changes(time);
                 self.simulate();
-                time.advance();
+                time.advance(event);
                 self.decrease_exhaustion(3);
             }
         }
@@ -469,7 +470,7 @@ impl Player {
         }
     }
 
-    pub fn walk(&mut self, time: &mut GameTime) {
+    pub fn walk(&mut self, time: &mut GameTime, event: &mut EventCarrier) {
         if self.is_exhausted() {
             println!("You're too exhausted for that.");
             return;
@@ -477,7 +478,7 @@ impl Player {
         println!("Time for a good walk.");
 
         let mut rng = rand::rng();
-        self.ticks_passing(10, time);
+        self.ticks_passing(10, time, event);
 
         if rng.random_range(1..=10) <= 3 {
             let village = Village::new();
@@ -658,11 +659,16 @@ impl Player {
     }
 
     // Helper functions
-    pub fn ticks_passing(&mut self, tick_amount: i32, time: &mut GameTime) {
+    pub fn ticks_passing(
+        &mut self,
+        tick_amount: i32,
+        time: &mut GameTime,
+        event: &mut EventCarrier,
+    ) {
         for _ in 0..tick_amount {
             self.environmental_changes(time);
             self.simulate();
-            time.advance();
+            time.advance(event);
         }
     }
 

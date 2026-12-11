@@ -13,13 +13,20 @@ use plr::PlayerBuilder;
 mod world;
 use world::GameTime;
 
+mod events;
+
 use crate::crafting::Craft;
+use crate::events::EventCarrier;
 use crate::world::Phases;
 
 mod crafting;
 mod villages;
 
 fn start() {
+    std::process::Command::new("clear")
+        .status()
+        .expect("Failed to run clear");
+
     println!(
         "I have woken up, in the middle of nowhere. There are no civilizations, There is nothing."
     );
@@ -39,7 +46,9 @@ fn main() {
     let mut plr = Player::new();
     let craft_sys = Craft::new();
 
-    let mut time = GameTime::new(0, 12, 1, Phases::Day);
+    let mut event = EventCarrier::new();
+
+    let mut time = GameTime::new(1, 12, 1, Phases::Day);
     start();
 
     println!("The help command should show you every command you need");
@@ -50,7 +59,7 @@ fn main() {
     let mut input = String::new();
 
     loop {
-        time.advance();
+        time.advance(&mut event);
 
         let (day, hour) = time.get_time();
 
@@ -64,8 +73,9 @@ fn main() {
         plr.simulate();
         plr.list_status();
 
-        println!("Current time: Day: {}, Hour: {}", day, hour);
-        println!("{}", time.get_phase().parse());
+        println!("Current Time: Day: {}, Hour: {}", day, hour);
+        println!("Current Phase: {}", time.get_phase().parse());
+        println!("Current Event: {}", time.get_current_event().parse());
 
         print!("Enter your following action - ");
         stdout.flush().unwrap();
@@ -81,7 +91,7 @@ fn main() {
         }
 
         match Command::parse(&input) {
-            Command::Sleep => plr.sleep(&mut time),
+            Command::Sleep => plr.sleep(&mut time, &mut event),
             Command::Chop => plr.chop(&stdin),
             Command::Mine => plr.mining(&stdin),
             Command::Buy => plr.purchase(&stdin),
@@ -89,9 +99,9 @@ fn main() {
             Command::Eat => plr.eat(&stdin),
             Command::Gather => plr.gather(),
             Command::Forage => plr.forage(),
-            Command::Walk => plr.walk(&mut time),
+            Command::Walk => plr.walk(&mut time, &mut event),
             Command::Craft => craft_sys.craft(&mut plr, &stdin),
-            Command::Wait => Command::wait(&mut plr, &mut time),
+            Command::Wait => Command::wait(&mut plr, &mut time, &mut event),
             Command::Help => Command::list_all(),
             Command::Description => println!("{}", Command::desc(&mut plr)),
             Command::Quit => {

@@ -1,8 +1,12 @@
+use crate::events::{Event, EventCarrier};
+
 pub struct GameTime {
     hour: i32,
     day: i32,
     time_scale: i32,
     phase: Phases,
+    current_event: Event,
+    pub ticks: i32,
 }
 
 pub enum Phases {
@@ -18,6 +22,8 @@ impl GameTime {
             hour: hour,
             time_scale: time_scale,
             phase: phase,
+            current_event: Event::Normal,
+            ticks: 100,
         }
     }
 
@@ -28,14 +34,20 @@ impl GameTime {
         &self.phase
     }
 
-    pub fn advance(&mut self) {
+    pub fn advance(&mut self, event: &mut EventCarrier) {
         self.hour += 1 * self.time_scale;
         self.phase = self.time_state();
+        self.ticks += 1;
 
         if self.hour >= 24 {
             self.hour = 0;
             self.day += 1;
+            self.current_event = event.set_current_event(self.day);
         }
+    }
+
+    pub fn get_current_event(&self) -> Event {
+        self.current_event
     }
 
     pub fn time_state(&self) -> Phases {

@@ -3,12 +3,13 @@ use crate::events::{Event, EventCarrier};
 pub struct GameTime {
     hour: i32,
     day: i32,
-    time_scale: i32,
+    pub time_scale: i32,
     phase: Phases,
     current_event: Event,
     pub ticks: i32,
 }
 
+#[derive(PartialEq, Eq)]
 pub enum Phases {
     Day,
     Evening,
@@ -43,6 +44,10 @@ impl GameTime {
             self.hour = 0;
             self.day += 1;
             self.current_event = event.set_current_event(self.day);
+        }
+
+        if self.current_event == Event::Darkness {
+            self.phase = Phases::Night;
         }
     }
 

@@ -91,6 +91,12 @@ impl Craft {
                     ingredients: vec![(ItemKind::Wood, 60), (ItemKind::Stone, 30)],
                     durable_ticks: 200,
                 },
+                Recipe {
+                    call: String::from("sword"),
+                    kind: RecipeKind::Tool,
+                    ingredients: vec![(ItemKind::Wood, 25), (ItemKind::Stone, 40)],
+                    durable_ticks: 300,
+                },
             ],
         }
     }

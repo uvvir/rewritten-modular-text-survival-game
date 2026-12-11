@@ -26,7 +26,7 @@ impl Command {
         println!("You'll wait for 9 ticks - Better be worth it...");
 
         for _ in 1..10 {
-            plr.simulate();
+            plr.simulate(time);
             plr.environmental_changes(time);
             time.advance(event);
         }

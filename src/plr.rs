@@ -1,6 +1,6 @@
 use crate::{
     crafting::{ItemKind, Recipe},
-    events::EventCarrier,
+    events::{Event, EventCarrier},
     states::State,
     villages::Village,
     world::{GameTime, Phases},
@@ -136,7 +136,7 @@ impl Player {
 
             for _ in 0..=7 {
                 self.environmental_changes(time);
-                self.simulate();
+                self.simulate(time);
                 time.advance(event);
                 self.decrease_exhaustion(10);
             }
@@ -146,7 +146,7 @@ impl Player {
 
             for _ in 0..=7 {
                 self.environmental_changes(time);
-                self.simulate();
+                self.simulate(time);
                 time.advance(event);
                 self.decrease_exhaustion(3);
             }
@@ -594,10 +594,10 @@ impl Player {
     }
 
     // Important functions
-    pub fn simulate(&mut self) {
+    pub fn simulate(&mut self, time: &mut GameTime) {
         self.increase_hunger(2);
         self.update_state();
-        self.consequences();
+        self.consequences(time);
         self.update_state();
 
         self.placements.retain(|r| r.durable_ticks > 0);
@@ -639,10 +639,51 @@ impl Player {
     }
 
     // Sub important functions
-    fn consequences(&mut self) {
+    fn consequences(&mut self, time: &mut GameTime) {
+        let mut rng = rand::rng();
+
         match self.state {
             State::Freezing => self.take_damage(5),
             State::Starving => self.take_damage(2),
+            _ => {}
+        }
+
+        match time.get_current_event() {
+            Event::WolfAttack => {
+                let chances_of_attack = rng.random_range(0..=10);
+
+                if chances_of_attack > 3 {
+                    return;
+                }
+
+                if self.is_exhausted() {
+                    println!("A wolf have ambushed you while you are exhausted!");
+                    self.take_damage(70);
+                    return;
+                }
+
+                let Some(sword) = self.inventory.tools.iter_mut().find(|r| r.call != "sword")
+                else {
+                    println!("You've been attacked by a wolf but you managed to escape.");
+                    self.take_damage(rng.random_range(5..30));
+                    return;
+                };
+
+                let chances_of_killing = rng.random_range(0..=10);
+
+                if chances_of_killing <= 7 {
+                    let amount = rng.random_range(5..35);
+                    sword.durable_ticks -= 15;
+                    println!(
+                        "You managed to kill a wolf, and as a reward you will be granted {} of food",
+                        amount
+                    );
+                    return;
+                }
+
+                println!("You managed to scare off the wolf but you were slightly hurt.");
+                self.take_damage(5);
+            }
             _ => {}
         }
     }
@@ -667,7 +708,7 @@ impl Player {
     ) {
         for _ in 0..tick_amount {
             self.environmental_changes(time);
-            self.simulate();
+            self.simulate(time);
             time.advance(event);
         }
     }

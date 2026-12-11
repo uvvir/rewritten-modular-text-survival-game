@@ -1,6 +1,6 @@
 use rand::RngExt;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Event {
     WolfAttack,
     Darkness,
@@ -8,6 +8,7 @@ pub enum Event {
     Normal,
 }
 
+#[derive(PartialEq, Eq)]
 pub struct DefinedEvent {
     call: String,
     event: Event,
@@ -16,6 +17,7 @@ pub struct DefinedEvent {
     chance: i32,
 }
 
+#[derive(PartialEq, Eq)]
 pub struct EventCarrier {
     events: Vec<DefinedEvent>,
 }
@@ -45,8 +47,8 @@ impl EventCarrier {
                 DefinedEvent {
                     call: Event::Darkness.parse().to_string(),
                     event: Event::Darkness,
-                    interval: 30,
-                    every_days: 30,
+                    interval: 60,
+                    every_days: 60,
                     chance: 2,
                 },
                 DefinedEvent {

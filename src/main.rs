@@ -41,7 +41,6 @@ fn start() {
     println!("...");
 }
 
-// as a last add, i'll probably be adding Events and mobs to fight
 fn main() {
     let mut plr = Player::new();
     let craft_sys = Craft::new();
@@ -70,7 +69,7 @@ fn main() {
 
         //plr.debugmode();
         plr.environmental_changes(&time);
-        plr.simulate();
+        plr.simulate(&mut time);
         plr.list_status();
 
         println!("Current Time: Day: {}, Hour: {}", day, hour);

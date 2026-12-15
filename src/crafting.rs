@@ -97,6 +97,13 @@ impl Craft {
                     ingredients: vec![(ItemKind::Wood, 25), (ItemKind::Stone, 40)],
                     durable_ticks: 300,
                 },
+                // add two commands, a command to find animals and a command to butcher them.
+                Recipe {
+                    call: String::from("butchering knife"),
+                    kind: RecipeKind::Tool,
+                    ingredients: vec![(ItemKind::Wood, 15), (ItemKind::Stone, 25)],
+                    durable_ticks: 150,
+                },
             ],
         }
     }

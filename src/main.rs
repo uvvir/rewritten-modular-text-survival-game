@@ -42,7 +42,12 @@ fn start() {
 }
 
 fn main() {
-    let mut plr = Player::new();
+    let mut plr = PlayerBuilder::new()
+        .set_default_food(25)
+        .set_default_wood(40)
+        .set_default_stone(15)
+        .set_default_coins(45)
+        .build();
     let craft_sys = Craft::new();
 
     let mut event = EventCarrier::new();

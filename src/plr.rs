@@ -1,5 +1,8 @@
 use crate::{
-    crafting::{ItemKind, Recipe},
+    crafting::{
+        ItemKind::{self, Wood},
+        Recipe,
+    },
     events::{Event, EventCarrier},
     states::State,
     villages::Village,
@@ -8,6 +11,16 @@ use crate::{
 use std::io::Stdin;
 
 use rand::RngExt;
+
+#[derive(Clone, Copy)]
+enum Animal {
+    Sheep,
+    Cow,
+    Chicken,
+    Goose,
+    Bunny,
+}
+
 pub struct GameInventory {
     wood: i32,
     food: i32,
@@ -25,6 +38,7 @@ pub struct Player {
     inventory: GameInventory,
     coins: i32,
     placements: Vec<Recipe>,
+    animals: Vec<Animal>,
     pub village: Option<Village>,
 }
 
@@ -84,6 +98,21 @@ impl PlayerBuilder {
         self
     }
 
+    pub fn set_default_wood(mut self, wood: i32) -> Self {
+        self.inventory.wood = wood;
+        self
+    }
+
+    pub fn set_default_food(mut self, food: i32) -> Self {
+        self.inventory.food = food;
+        self
+    }
+
+    pub fn set_default_stone(mut self, stone: i32) -> Self {
+        self.inventory.stone = stone;
+        self
+    }
+
     pub fn build(self) -> Player {
         Player {
             max_health: self.max_health,
@@ -95,6 +124,7 @@ impl PlayerBuilder {
             inventory: self.inventory,
             coins: self.coins,
             placements: Vec::new(),
+            animals: Vec::new(),
             village: None,
         }
     }
@@ -117,8 +147,49 @@ impl Player {
             },
             coins: 45,
             placements: Vec::new(),
+            animals: Vec::new(),
             village: None,
         }
+    }
+
+    // add in a feature to butcher the captured animals, maybe Animal(i32 amount?)
+    // should debug all events.
+    // :p
+    pub fn hunt(&mut self, s: &Stdin, time: &mut GameTime) {
+        if self.is_exhausted() {
+            println!("Too exhausted to do such a demanding task.");
+            return;
+        }
+
+        let mut rng = rand::rng();
+
+        let chances_of_success = rng.random_range(0.. 5);
+
+        let animals = [Animal::Sheep, Animal::Bunny, Animal::Cow, Animal::Chicken, Animal::Goose];
+        let selected_animal = animals[rng.random_range(0.. animals.len())];
+
+        println!("Going out in a hunt aren't ya?");
+        println!("Alrighty");
+
+        for _ in 0..3 {
+            self.simulate(time);
+            s.read_line(&mut String::new()).unwrap();
+            println!("Search.");
+        }
+
+        if chances_of_success <= 8 && time.get_current_event() == Event::ButcherDay {
+            println!("You've captured an animal! congrats, bud.");
+            self.animals.push(selected_animal);
+            return;
+        }
+
+        if chances_of_success <= 3 {
+            println!("You've captured an animal! congrats, bud.");
+            self.animals.push(selected_animal);
+            return;
+        }
+
+        println!("You've got nothing, better luck next time lad.");
     }
 
     // Player commands
@@ -579,8 +650,8 @@ impl Player {
         println!("I went out for to forage something to eat.");
         let mut rng = rand::rng();
 
-        if rng.random_range(0..=10) <= 2 {
-            let amount = rng.random_range(1..4);
+        if rng.random_range(0..=10) <= 8 {
+            let amount = rng.random_range(4..10);
 
             println!(
                 "I happen to come across {} berries, I should probably eat that.",
@@ -633,7 +704,7 @@ impl Player {
             Phases::Evening => self.body_temperature += 1,
             Phases::Night => {
                 self.body_temperature -= 4;
-                self.increase_exhaustion(6);
+                self.increase_exhaustion(3);
             }
         }
     }
@@ -662,7 +733,7 @@ impl Player {
                     return;
                 }
 
-                let Some(sword) = self.inventory.tools.iter_mut().find(|r| r.call != "sword")
+                let Some(sword) = self.inventory.tools.iter_mut().find(|r| r.call == "sword")
                 else {
                     println!("You've been attacked by a wolf but you managed to escape.");
                     self.take_damage(rng.random_range(5..30));
@@ -674,6 +745,8 @@ impl Player {
                 if chances_of_killing <= 7 {
                     let amount = rng.random_range(5..35);
                     sword.durable_ticks -= 15;
+                    self.inventory.food += amount;
+
                     println!(
                         "You managed to kill a wolf, and as a reward you will be granted {} of food",
                         amount

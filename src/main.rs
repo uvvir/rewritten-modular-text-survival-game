@@ -41,6 +41,8 @@ fn start() {
     println!("...");
 }
 
+
+// add randomizations to villages
 fn main() {
     let mut plr = PlayerBuilder::new()
         .set_default_food(25)
@@ -72,7 +74,6 @@ fn main() {
             break;
         };
 
-        //plr.debugmode();
         plr.environmental_changes(&time);
         plr.simulate(&mut time);
         plr.list_status();
@@ -95,7 +96,7 @@ fn main() {
         }
 
         match Command::parse(&input) {
-            Command::Hunt => plr.hunt(&stdin, &mut time),
+            Command::Hunt => plr.hunt(&stdin, &mut time, &mut event),
             Command::Butcher => plr.butcher(&stdin),
             Command::Sleep => plr.sleep(&mut time, &mut event),
             Command::Chop => plr.chop(&stdin),

@@ -188,10 +188,6 @@ impl Player {
         }
     }
 
-    // add in a feature to butcher the captured animals, maybe Animal(i32 amount?)
-    // should debug all events.
-    // :p
-
     pub fn butcher(&mut self, s: &Stdin) {
         if self.is_exhausted() {
             println!("Too exhausted to do such a demanding task.");
@@ -200,6 +196,11 @@ impl Player {
 
         if self.animals.is_empty() {
             println!("You don't have any animals to butcher, maybe try (hunt)ing?");
+            return;
+        }
+
+        if self.inventory.tools.iter().find(|r| r.call == "butchering knife").is_none() {
+            println!("You don't have a butchering knife to proceed with this action");
             return;
         }
 
@@ -242,15 +243,20 @@ impl Player {
         }
     }
 
-    pub fn hunt(&mut self, s: &Stdin, time: &mut GameTime) {
+    pub fn hunt(&mut self, s: &Stdin, time: &mut GameTime, event: &mut EventCarrier) {
         if self.is_exhausted() {
             println!("Too exhausted to do such a demanding task.");
             return;
         }
 
+        if self.inventory.tools.iter().find(|r| r.call == "bow" || r.call == "sword").is_none(){
+            println!("Can't hunt without a bow or a sword now can ya?");
+            return;
+        }
+
         let mut rng = rand::rng();
 
-        let chances_of_success = rng.random_range(0.. 5);
+        let chances_of_success = rng.random_range(0.. 10);
 
         let animals = [Animal::Sheep, Animal::Bunny, Animal::Cow, Animal::Chicken, Animal::Goose];
         let selected_animal = animals[rng.random_range(0.. animals.len())];
@@ -259,13 +265,15 @@ impl Player {
         println!("Alrighty");
 
         for _ in 0..3 {
+            time.advance(event);
             self.simulate(time);
+
             s.read_line(&mut String::new()).unwrap();
             println!("Search.");
         }
 
         if chances_of_success <= 8 && time.get_current_event() == Event::ButcherDay || chances_of_success <= 3 {
-            println!("You've captured {}! congrats.", selected_animal.translate());
+            println!("You've captured a {}! congrats.", selected_animal.translate());
             self.animals.push(selected_animal);
             return;
         }
@@ -963,6 +971,7 @@ impl Player {
         self.state = State::Fine;
         self.inventory.wood = 100000;
         self.inventory.food = 100000;
+        self.inventory.stone = 100000;
     }
 
     pub fn list_status(&self) {

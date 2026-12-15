@@ -29,7 +29,7 @@ impl Village {
         let list_of_description = ["
             There once lived a man with no name, he was hated by his own village for not having a name.
             One day, The village have decided to exile him, he pleaded 'Oh people, Oh people, Please let me stay'
-            They said 'You do not belong in our village, How so and when you do not have a name'
+            They said 'You do not belong in our village, How so, when you do not have a name'
             The man was exiled.
             ",
             "Established on the Eastern side of a grotto, the metropolis of Tirianae is home to wood elves lead by Lady Alluin.

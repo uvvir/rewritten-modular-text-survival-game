@@ -8,17 +8,53 @@ use crate::{
     villages::Village,
     world::{GameTime, Phases},
 };
-use std::io::Stdin;
+use std::io::{Read, Stdin};
 
 use rand::RngExt;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Animal {
     Sheep,
     Cow,
     Chicken,
     Goose,
     Bunny,
+    Unknown,
+}
+
+impl Animal {
+    pub fn translate(&self) -> &str {
+        match self {
+            Self::Bunny => "bunny",
+            Self::Chicken => "chicken",
+            Self::Cow => "cow",
+            Self::Goose => "goose",
+            Self::Sheep => "sheep",
+            Self::Unknown => "unknown",
+        }
+    }
+
+    pub fn parse(&self, input: &str) -> Self {
+        match input {
+            "bunny" => Self::Bunny,
+            "chicken" => Self::Chicken,
+            "cow" => Self::Cow,
+            "goose" => Self::Goose,
+            "sheep" => Self::Sheep,
+            _ => Self::Unknown
+        }
+    }
+
+    pub fn amount_of_meat(&self, input: &str) -> i32 {
+        match self.parse(input) {
+            Self::Bunny => 15,
+            Self::Chicken => 25,
+            Self::Goose => 30,
+            Self::Cow => 50,
+            Self::Sheep => 40,
+            _ => 0
+        }
+    }
 }
 
 pub struct GameInventory {
@@ -155,6 +191,57 @@ impl Player {
     // add in a feature to butcher the captured animals, maybe Animal(i32 amount?)
     // should debug all events.
     // :p
+
+    pub fn butcher(&mut self, s: &Stdin) {
+        if self.is_exhausted() {
+            println!("Too exhausted to do such a demanding task.");
+            return;
+        }
+
+        if self.animals.is_empty() {
+            println!("You don't have any animals to butcher, maybe try (hunt)ing?");
+            return;
+        }
+
+        let mut input = String::new();
+
+        println!("The animals you currently have:");
+        for animal in &self.animals {
+            println!("{}", animal.translate());
+        }
+
+        println!("What animal would you like to butcher? > ");
+
+        s.read_line(&mut input).unwrap();
+
+        let input = input.trim().to_lowercase();
+
+        if input.is_empty() {
+            println!("You've passed nothing, awful..");
+            return;
+        }
+
+        for i in 0..self.animals.len() {
+            let selected_animal = self.animals[i].translate();
+
+            if input == selected_animal {
+                let animal = self.animals.remove(i);
+                let amount = animal.amount_of_meat(&input);
+
+                println!("Great, now butcher your {}.", input);
+
+                for _ in 0..4 {
+                    println!("Butchering...");
+                    s.read_line(&mut String::new()).unwrap();
+                }
+
+                println!("You've recieved {} from butchering, Great job!", amount);
+                self.inventory.food += amount;
+                return;
+            }
+        }
+    }
+
     pub fn hunt(&mut self, s: &Stdin, time: &mut GameTime) {
         if self.is_exhausted() {
             println!("Too exhausted to do such a demanding task.");
@@ -177,14 +264,8 @@ impl Player {
             println!("Search.");
         }
 
-        if chances_of_success <= 8 && time.get_current_event() == Event::ButcherDay {
-            println!("You've captured an animal! congrats, bud.");
-            self.animals.push(selected_animal);
-            return;
-        }
-
-        if chances_of_success <= 3 {
-            println!("You've captured an animal! congrats, bud.");
+        if chances_of_success <= 8 && time.get_current_event() == Event::ButcherDay || chances_of_success <= 3 {
+            println!("You've captured {}! congrats.", selected_animal.translate());
             self.animals.push(selected_animal);
             return;
         }

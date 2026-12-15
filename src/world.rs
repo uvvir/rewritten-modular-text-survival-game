@@ -57,8 +57,8 @@ impl GameTime {
 
     pub fn time_state(&self) -> Phases {
         match self.hour {
-            ..12 => Phases::Night,
-            12..16 => Phases::Day,
+            ..6 => Phases::Night,
+            6..16 => Phases::Day,
             16.. => Phases::Evening,
         }
     }

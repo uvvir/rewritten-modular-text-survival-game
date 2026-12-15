@@ -52,7 +52,7 @@ fn main() {
 
     let mut event = EventCarrier::new();
 
-    let mut time = GameTime::new(1, 12, 1, Phases::Day);
+    let mut time = GameTime::new(1, 6, 1, Phases::Day);
     start();
 
     println!("The help command should show you every command you need");
@@ -95,6 +95,8 @@ fn main() {
         }
 
         match Command::parse(&input) {
+            Command::Hunt => plr.hunt(&stdin, &mut time),
+            Command::Butcher => plr.butcher(&stdin),
             Command::Sleep => plr.sleep(&mut time, &mut event),
             Command::Chop => plr.chop(&stdin),
             Command::Mine => plr.mining(&stdin),

@@ -2,6 +2,8 @@ use crate::{Player, events::EventCarrier, villages::Offer, world::GameTime};
 
 // List of commands
 pub enum Command {
+    Hunt,
+    Butcher,
     Sleep,
     Chop,
     Mine,
@@ -43,6 +45,8 @@ impl Command {
     // parsing the enum with an input
     pub fn parse(input: &str) -> Self {
         match input {
+            "hunt" | "ht" => Self::Hunt,
+            "butcher" | "bt" => Self::Butcher,
             "sleep" | "sp" => Self::Sleep,
             "chop" | "cp" => Self::Chop,
             "mine" | "m" => Self::Mine,
@@ -54,7 +58,7 @@ impl Command {
             "gather" | "g" => Self::Gather,
             "eat" | "e" => Self::Eat,
             "wait" | "w" => Self::Wait,
-            "quit" | "q" => Self::Quit,
+            "quit" | "exit" | "q" => Self::Quit,
             "help" | "h" => Self::Help,
             "craft" | "c" => Self::Craft,
             _ => Self::Unknown,
